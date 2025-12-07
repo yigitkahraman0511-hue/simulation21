@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>FC Lig Simülasyonu - Tam Sezon</title>
+<style>
+body {background: #1c1c1c; color: white; font-family: Arial, sans-serif; padding: 20px; text-align: center;}
+select, button {padding: 10px; margin: 10px; border-radius: 10px; border: none;}
+#result, #table {margin-top: 20px; background: #333; padding: 20px; border-radius: 15px; width: 90%; margin-left:auto; margin-right:auto; text-align:left;}
+table {width:100%; border-collapse: collapse;}
+th, td {padding: 8px; border-bottom: 1px solid #555; text-align:center;}
+th {background:#444;}
+</style>
+</head>
+<body>
+<h1>FC Lig Simülasyonu - Tam Sezon</h1>
+
+<h3>Lig Seç</h3>
+<select id="leagueSelect"></select>
+<br>
+<button onclick="simulateSeason()">Sezonu Simüle Et</button>
+
+<div id="result"></div>
+<div id="table"></div>
+
+<script>
+const leagues = {
+"Premier League":{"Manchester City":90,"Liverpool":86,"Arsenal":85,"Chelsea":82,"Tottenham":83,"Manchester United":82,"Newcastle":81,"Aston Villa":82,"West Ham":78,"Brighton":79,"Brentford":76,"Fulham":75,"Bournemouth":74,"Crystal Palace":73,"Nottingham Forest":72,"Everton":70,"Leeds":71,"Burnley":69,"Sheffield United":68,"Wolves":77},
+"La Liga":{"Real Madrid":90,"Barcelona":86,"Atletico Madrid":84,"Sevilla":79,"Villarreal":80,"Real Sociedad":81,"Real Betis":79,"Valencia":77,"Athletic Bilbao":79,"Girona":80,"Celta Vigo":76,"Getafe":74,"Espanyol":73,"Osasuna":72,"Mallorca":71,"Rayo Vallecano":70,"Almeria":69,"Cadiz":68,"Elche":67,"Granada":66},
+"Serie A":{"Inter":87,"Juventus":85,"Milan":84,"Napoli":84,"Atalanta":82,"Roma":81,"Lazio":80,"Fiorentina":78,"Torino":76,"Bologna":77,"Sassuolo":75,"Empoli":74,"Udinese":73,"Monza":72,"Lecce":71,"Spezia":70,"Genoa":69,"Salernitana":68,"Frosinone":67,"Cremonese":66},
+"Bundesliga":{"Bayern Münih":89,"Dortmund":84,"Leipzig":83,"Leverkusen":85,"Gladbach":78,"Wolfsburg":78,"Freiburg":79,"Stuttgart":77,"Hoffenheim":76,"Eintracht Frankfurt":80,"Union Berlin":75,"Koln":74,"Hertha BSC":73,"Mainz":72,"Augsburg":71,"Bochum":70,"Heidenheim":69,"St Pauli":68,"Schalke":67,"Werder Bremen":70},
+"Ligue 1":{"PSG":90,"Lyon":80,"Marseille":82,"Monaco":81,"Lille":80,"Rennes":79,"Nice":79,"Lens":78,"Nantes":75,"Toulouse":74,"Montpellier":73,"Brest":72,"Strasbourg":71,"Reims":70,"Metz":69,"Angers":68,"Clermont":67,"Ajaccio":66,"Auxerre":65,"Lorient":67},
+"Süper Lig":{"Fenerbahçe":82,"Galatasaray":83,"Beşiktaş":80,"Trabzonspor":78,"Başakşehir":77,"Adana Demirspor":76,"Konyaspor":74,"Kayserispor":73,"Sivasspor":72,"Antalyaspor":72,"Göztepe":71,"Kasımpaşa":70,"Gaziantep FK":70,"Gençlerbirliği":69,"Hatayspor":68,"Ankaragücü":67,"Rizespor":66,"Giresunspor":65,"Alanyaspor":66,"İstanbulspor":64}
+};
+
+window.onload = () => {
+  let leagueSelect = document.getElementById('leagueSelect');
+  for (let league in leagues) leagueSelect.innerHTML += `<option>${league}</option>`;
+};
+
+function simulateMatch(r1, r2, home){
+  if(home) r1 +=3; else r2 +=3;
+  let base1=0.05+r1*0.02;
+  let base2=0.05+r2*0.02;
+  let diff=r1-r2;
+
+  if(diff>=5){ 
+    base1 += 0.5 + Math.random()*1;
+    base2 = Math.max(0, base2 - 0.3);
+    if(Math.random()<0.05) base2 += 1;
+  } else if(diff<=-5){ 
+    base2 += 0.5 + Math.random()*1; 
+    base1 = Math.max(0, base1 - 0.3);
+    if(Math.random()<0.05) base1 +=1;
+  }
+
+  if(Math.random() < 0.01){ base1+=1; base2+=1; }
+  if(Math.random() < 0.0015){ base1+=2; base2+=2; }
+  if(Math.random() < 0.0025){ if(r1>r2) base1+=3; else base2+=3; }
+
+  let g1=Math.max(0, Math.round(randGoal(base1)));
+  let g2=Math.max(0, Math.round(randGoal(base2)));
+  return [g1,g2];
+}
+
+function randGoal(x){ return x + (Math.random()*1 - 0.5); }
+
+function simulateSeason(){
+  let league = document.getElementById('leagueSelect').value;
+  let teams = Object.keys(leagues[league]);
+  let table = {};
+  teams.forEach(t=>table[t]={P:0,W:0,D:0,L:0,GF:0,GA:0,AVG:0});
+  let results='';
+  for(let i=0;i<teams.length;i++){
+    for(let j=0;j<teams.length;j++){
+      if(i===j) continue;
+      let home=i<j;
+      let [g1,g2]=simulateMatch(leagues[league][teams[i]],leagues[league][teams[j]],home);
+      results+=`${teams[i]} ${g1}-${g2} ${teams[j]}\n`;
+      table[teams[i]].GF+=g1; table[teams[i]].GA+=g2;
+      table[teams[j]].GF+=g2; table[teams[j]].GA+=g1;
+      if(g1>g2){ table[teams[i]].W+=1; table[teams[j]].L+=1; table[teams[i]].P+=3;}
+      else if(g1<g2){ table[teams[j]].W+=1; table[teams[i]].L+=1; table[teams[j]].P+=3;}
+      else{ table[teams[i]].D+=1; table[teams[j]].D+=1; table[teams[i]].P+=1; table[teams[j]].P+=1;}
+    }
+  }
+  teams.sort((a,b)=>table[b].P-table[a].P || (table[b].GF-table[b].GA)-(table[a].GF-table[a].GA));
+  let html=`<h3>Lig Tablosu</h3><table><tr><th>Takım</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>AVG</th></tr>`;
+  teams.forEach(t=>{ let data=table[t]; data.AVG=data.GF-data.GA; html+=`<tr><td>${t}</td><td>${data.P}</td><td>${data.W}</td><td>${data.D}</td><td>${data.L}</td><td>${data.GF}</td><td>${data.GA}</td><td>${data.AVG}</td></tr>`; });
+  html+='</table>';
+  document.getElementById('result').innerHTML=`<pre>${results}</pre>`;
+  document.getElementById('table').innerHTML=html;
+}
+</script>
+</body>
+</html>
